@@ -91,6 +91,7 @@ def samplesheet(lims, process_id, type, output_file):
 
                     samples[input_sample.udf['Dx Monsternummer']] = {'conc': concentration, 'meter': meter}
 
+            input_ng = int(input_ng_udf.split(' (')[0])
             for well in clarity_epp.export.utils.sort_96_well_plate(well_plate.keys()):
                 artifact = well_plate[well]
                 sample_mix = False
@@ -116,7 +117,6 @@ def samplesheet(lims, process_id, type, output_file):
 
                     sample_concentration = samples[monster]['conc']
                     sample_concentration_meter = samples[monster]['meter']
-                    input_ng = int(input_ng_udf.split(' (')[0])
 
                     if sample_concentration_meter == 'Fluorescentiemeter':
                         if sample_mix:  # Mengfractie met Fluorescentiemeter

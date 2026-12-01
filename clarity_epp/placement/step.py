@@ -56,16 +56,16 @@ def set_next_actions(stepactions, actions):
         stepactions (object): StepActions object
         actions (list): List of dictionaries per artifact contiaining new actions
     """
-    action_dict = {a["artifact"].uri: a for a in actions}
+    action_dict = {action["artifact"].uri: action for action in actions}
     for node in stepactions.root.find("next-actions").findall("next-action"):
-        art_uri = node.attrib.get("artifact-uri")
-        action = action_dict[art_uri]
-        if "action" in action:
-            node.attrib["action"] = action.get("action")
-            if "step-uri" in action:
-                node.attrib["step-uri"] = action.get("step-uri")
-            if "rework-step-uri" in action:
-                node.attrib["rework-step-uri"] = action.get("rework-step-uri")
+        artifact_uri = node.attrib.get("artifact-uri")
+        dict_action = action_dict[artifact_uri]
+        if "action" in dict_action:
+            node.attrib["action"] = dict_action.get("action")
+            if "step-uri" in dict_action:
+                node.attrib["step-uri"] = dict_action.get("step-uri")
+            if "rework-step-uri" in dict_action:
+                node.attrib["rework-step-uri"] = dict_action.get("rework-step-uri")
     stepactions.put()
 
 
