@@ -108,13 +108,11 @@ def samplesheet(lims, process_id, type, output_file):
 
                     if sample_mix:
                         samples[monster]['mix_names'] = artifact.name
-                        # If other sample of smple_mix has a different meter change meter for this sample
-                        if (len(set(artifact_meters)) > 1
-                            and 'Spectrofotometer' in artifact_meters
-                            and samples[monster]['meter'] != 'Spectrofotometer'):
-                            samples[monster]['meter'] = 'Spectrofotometer'
                     else:
                         samples[monster]['mix_names'] = monster
+
+                    if 'Spectrofotometer' in artifact_meters and 'Fluorescentiemeter' in artifact_meters:
+                        samples[monster]['meter'] = 'Verschillende meters'
 
                     sample_concentration = samples[monster]['conc']
                     sample_concentration_meter = samples[monster]['meter']
@@ -136,7 +134,8 @@ def samplesheet(lims, process_id, type, output_file):
                             max_volume = 60
                     else:
                         samples[monster]['message'] += (
-                            'Geen concentratie meting type bekend, dus geen berekening uit kunnen voeren, '
+                            'Geen concentratie meting type bekend of verschillende type meters voor fracties in mengfractie, '
+                            'dus geen berekening uit kunnen voeren, '
                             'vul submitted sample CF "Dx Conc. meting type" met het juiste type meter en probeer opnieuw'
                         )
 
