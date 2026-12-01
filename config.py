@@ -46,7 +46,7 @@ stoftestcode_workflow = {
 
 # Import samples: protocol_description to workflow
 protocol_description_workflow= {
-    'DxExtern_versieVP_LP0002_srWGS': '2602',  # DEV Dx srWGS Callisto v2.0
+    'DxExtern_versieVP_LP0002_srWGS': '2704',  # DEV Dx srWGS Callisto v2.1
 }
 
 # Update exome equivalent for certain indications
