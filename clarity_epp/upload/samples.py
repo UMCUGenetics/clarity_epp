@@ -503,12 +503,15 @@ def from_helix_sql(lims, email_settings, input_file):
                     'Dx Persoons ID': data[input_columns_to_check['Dx Persoons ID']['index']],
                     'Dx Onderzoeksindicatie': 'PG'
                 })
+                number_of_clarity_pg_samples = len(clarity_pg_samples)
+
                 for pg_sample in clarity_pg_samples:
                     helix_sample_id = pg_sample.udf.get('Dx Monsternummer')
                     glims_sample_id = pg_sample.udf.get('Dx GLIMS ID')
                     if (not helix_sample_id
                         and str(glims_sample_id) != str(data[input_columns_to_check['Dx GLIMS ID']['index']])
                         and not pg_sample.udf.get('Dx Mengfractie')
+                        and number_of_clarity_pg_samples > 1
                     ):
                         udf_data_to_fill['Dx Mengfractie'] = True
                         pg_sample.udf['Dx Mengfractie'] = True
@@ -662,7 +665,7 @@ def from_glims(lims, email_settings, input_file):
 
     # Parse samples
     for line_index, line in enumerate(input_file):
-        if ';' in line:
+        if ';' in line and line.rstrip().split(';')[1]:
             data = line.rstrip().split(';')
 
             udf_data = {'Sample Type': 'DNA isolated'}  # required lims input
