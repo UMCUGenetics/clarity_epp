@@ -104,6 +104,8 @@ def samplesheet(lims, process_id, type, output_file):
                     artifact_meters.append(samples[monster]['meter'])
 
                 for sample in artifact.samples:
+                    dividend = None
+                    max_volume = None
                     monster = sample.udf['Dx Monsternummer']
                     samples[monster]['message'] = ''
 
@@ -160,7 +162,7 @@ def samplesheet(lims, process_id, type, output_file):
                     name = samples[monster]['mix_names']
                     empty = ''
                     message = samples[monster]['message']
-                    if samples[monster]['sample_volume'] and samples[monster]['water_volume']:
+                    if samples[monster].get('sample_volume') and samples[monster].get('water_volume'):
                         volume_sample = f"{samples[monster]['sample_volume']:.2f}"
                         volume_water = f"{samples[monster]['water_volume']:.2f}"
                     else:
