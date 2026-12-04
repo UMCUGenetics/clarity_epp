@@ -5,6 +5,7 @@ from xml.etree import ElementTree
 from s4.clarity.artifact import Artifact
 from s4.clarity.container import Container
 from s4.clarity.process import Process
+from s4.clarity.sample import Sample
 
 
 def get_xml_root_from_data_file(data_file: Path) -> ElementTree.Element:
@@ -38,6 +39,7 @@ def build_process_from_xml(
     artifact_outputs_files: list[Path],
     container_files: list[Path],
     process_file: Path,
+    sample_files: list[Path] | None = None,
 ) -> Process:
     """Build a process and its linked artifacts and containers from XML files.
 
@@ -46,6 +48,7 @@ def build_process_from_xml(
         artifact_outputs_files: XML files defining process output artifacts.
         container_files: XML files defining linked containers.
         process_file: XML file defining the process and output mappings.
+        sample_files: Optional XML files defining samples linked from output artifacts.
 
     Returns:
         Process constructed from the provided XML data.
@@ -60,6 +63,10 @@ def build_process_from_xml(
     containers = [Container(lims=clarity_mock, xml_root=get_xml_root_from_data_file(file)) for file in container_files]
     containers_by_limsid = {container.limsid: container for container in containers}
     clarity_mock.containers.from_link_node.side_effect = lambda node: containers_by_limsid[node.get("limsid")]
+
+    samples = [Sample(lims=clarity_mock, xml_root=get_xml_root_from_data_file(file)) for file in sample_files or []]
+    samples_by_limsid = {sample.limsid: sample for sample in samples}
+    clarity_mock.samples.from_link_nodes.side_effect = lambda nodes: [samples_by_limsid[node.get("limsid")] for node in nodes]
 
     process = Process(
         lims=clarity_mock,

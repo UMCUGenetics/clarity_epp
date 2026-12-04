@@ -55,3 +55,24 @@ def get_artifact_containers_from_process(
             artifact_containers[(container_id, container_name)][placement] = artifact
 
     return artifact_containers
+
+
+def get_artifact_samples_from_process(
+    process: Process, fields: list[str] | None = None
+) -> dict[str, dict[tuple[str, str], dict[str, str | None]]]:
+    """Get selected sample fields for each artifact in a process."""
+    if fields is None:
+        fields = ["Dx Monsternummer", "Dx Fractienummer", "name"]
+
+    artifact_samples = {}
+    for artifact in process.outputs:
+        sample_fields = {}
+        for sample in artifact.samples:
+            sample_field_values = {}
+            for field in fields:
+                field_name = field.replace(" ", "_").lower()
+                sample_field_values[field_name] = sample.get(field, None)
+            sample_fields[(sample.limsid, sample.name)] = sample_field_values
+        artifact_samples[artifact.limsid] = sample_fields
+
+    return artifact_samples
