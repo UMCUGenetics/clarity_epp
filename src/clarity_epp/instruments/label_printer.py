@@ -12,7 +12,7 @@ cli = typer.Typer(no_args_is_help=True)
 
 
 def get_container_labels(
-    artifact_containers: dict[str, dict[str, tuple[str, str]]],
+    artifact_containers: dict[tuple[str, str], dict[str, tuple[str, str]]],
     with_artifacts: bool,
     description: str | None = None,
 ) -> list[dict[str, str]]:
