@@ -13,7 +13,7 @@ cli = typer.Typer(no_args_is_help=True)
 
 
 def get_container_labels(
-    artifact_containers: dict[str, dict[str, tuple[str, str]]],
+    artifact_containers: dict[tuple[str, str], dict[str, tuple[str, str]]],
     with_artifacts: bool,
     description: str | None = None,
 ) -> list[dict[str, str]]:
@@ -31,14 +31,14 @@ def get_container_labels(
     descriptions = description.split(",") if description and "," in description else None
 
     artifact_container_labels = []
-    containers_added = []
+    containers_added = set()
     list_artifact_container_ids = list(artifact_containers)
 
     for index, (container_id, container_name) in enumerate(sorted(list_artifact_container_ids, reverse=True)):
         for artifact_labels in artifact_containers[(container_id, container_name)].values():
             if not with_artifacts and container_id in containers_added:
                 continue
-            containers_added.append(container_id)
+            containers_added.add(container_id)
             artifact_container_labels.append(
                 {
                     "artifact_name": artifact_labels[1],

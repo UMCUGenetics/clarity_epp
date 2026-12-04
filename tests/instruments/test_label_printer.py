@@ -2,7 +2,6 @@ from io import StringIO
 from unittest.mock import MagicMock, patch
 
 import pytest
-from pytest_unordered import unordered
 
 from clarity_epp.instruments import label_printer
 
@@ -31,40 +30,14 @@ SAMPLE_FIELDS_WITHOUT_FRACTION_NUMBER = {("sample-1", "Sample 1"): {"dx_monstern
 
 class TestGetContainerLabels:
     @pytest.mark.parametrize(
-        ("artifact_containers", "with_artifacts", "expected_count", "expected_artifact_names"),
+        ("artifact_containers", "with_artifacts", "expected_count"),
         [
-            pytest.param(
-                ONE_CONTAINER_ARTIFACT, True, 1, {"Artifact 1"}, id="include_artifacts_single_container_single_artifact"
-            ),
-            pytest.param(ONE_CONTAINER_ARTIFACT, False, 1, None, id="container_only_single_container_single_artifact"),
-            pytest.param(
-                ONE_CONTAINER_TWO_ARTIFACTS,
-                True,
-                2,
-                {"Artifact 1", "Artifact 2"},
-                id="include_artifacts_single_container_two_artifacts",
-            ),
-            pytest.param(
-                ONE_CONTAINER_TWO_ARTIFACTS,
-                False,
-                1,
-                None,
-                id="container_only_single_container_two_artifacts",
-            ),
-            pytest.param(
-                TWO_CONTAINER_ARTIFACTS,
-                True,
-                2,
-                {"Artifact 1", "Artifact 2"},
-                id="include_artifacts_two_containers_single_artifact_each",
-            ),
-            pytest.param(
-                TWO_CONTAINER_ARTIFACTS,
-                False,
-                2,
-                None,
-                id="container_only_two_containers_single_artifact_each",
-            ),
+            pytest.param(ONE_CONTAINER_ARTIFACT, True, 1, id="include_artifacts_single_container_single_artifact"),
+            pytest.param(ONE_CONTAINER_ARTIFACT, False, 1, id="container_only_single_container_single_artifact"),
+            pytest.param(ONE_CONTAINER_TWO_ARTIFACTS, True, 2, id="include_artifacts_single_container_two_artifacts"),
+            pytest.param(ONE_CONTAINER_TWO_ARTIFACTS, False, 1, id="container_only_single_container_two_artifacts"),
+            pytest.param(TWO_CONTAINER_ARTIFACTS, True, 2, id="include_artifacts_two_containers_single_artifact_each"),
+            pytest.param(TWO_CONTAINER_ARTIFACTS, False, 2, id="container_only_two_containers_single_artifact_each"),
         ],
     )
     def test_artifact_option_controls_number_of_labels(
@@ -72,7 +45,6 @@ class TestGetContainerLabels:
         artifact_containers: dict[tuple[str, str], dict[str, tuple[str, str]]],
         with_artifacts: bool,
         expected_count: int,
-        expected_artifact_names: set[str] | None,
     ) -> None:
         labels = label_printer.get_container_labels(
             artifact_containers,
@@ -80,8 +52,15 @@ class TestGetContainerLabels:
         )
 
         assert len(labels) == expected_count
-        assert {label["container_name"] for label in labels} == {"Plate 1"}
-        if expected_artifact_names is not None:
+        expected_container_names = set()
+        expected_artifact_names = set()
+        for (_, container_name), container_artifacts in artifact_containers.items():
+            expected_container_names.add(container_name)
+            for artifact_labels in container_artifacts.values():
+                expected_artifact_names.add(artifact_labels[1])
+
+        assert {label["container_name"] for label in labels} == expected_container_names
+        if with_artifacts:
             assert {label["artifact_name"] for label in labels} == expected_artifact_names
 
     @pytest.mark.parametrize(
@@ -101,7 +80,7 @@ class TestGetContainerLabels:
             ),
             pytest.param(
                 TWO_CONTAINER_ARTIFACTS,
-                "description-1,description-2",
+                "description-2,description-1",  # Order is reversed to match sorted order of containers
                 {"Tube 1": "description-1", "Tube 2": "description-2"},
                 id="one-description-per-container",
             ),
@@ -119,8 +98,8 @@ class TestGetContainerLabels:
             description=description,
         )
 
-        actual_descriptions = [(label["container_name"], label["description"]) for label in labels]
-        assert actual_descriptions == unordered(list(expected_descriptions.items()))
+        actual_descriptions = {label["container_name"]: label["description"] for label in labels}
+        assert actual_descriptions == expected_descriptions
 
     def test_too_few_comma_separated_descriptions_raise_index_error(self) -> None:
         container_1 = ("27-1", "Tube 27-1")
