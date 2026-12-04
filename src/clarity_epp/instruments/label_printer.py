@@ -30,14 +30,14 @@ def get_container_labels(
     descriptions = description.split(",") if description and "," in description else None
 
     artifact_container_labels = []
-    containers_added = []
+    containers_added = set()
     list_artifact_container_ids = list(artifact_containers)
 
     for index, (container_id, container_name) in enumerate(sorted(list_artifact_container_ids, reverse=True)):
         for artifact_labels in artifact_containers[(container_id, container_name)].values():
             if not with_artifacts and container_id in containers_added:
                 continue
-            containers_added.append(container_id)
+            containers_added.add(container_id)
             artifact_container_labels.append(
                 {
                     "artifact_name": artifact_labels[1],
