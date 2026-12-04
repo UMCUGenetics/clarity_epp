@@ -123,7 +123,7 @@ def export_labels_container(
 def export_labels_nunc(
     process_id: str,
     output_file: Annotated[typer.FileTextWrite, typer.Argument()] = "/dev/stdout",
-):
+) -> None:
     """Export container labels using predefined templates.
 
     Args:
