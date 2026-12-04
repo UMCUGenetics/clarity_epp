@@ -12,7 +12,7 @@ class TestRenderTemplate:
         ],
         ids=["container_only", "container_with_description"],
     )
-    def test_template_label_printer_container(self, include_description, expected_rows):
+    def test_template_label_printer_container(self, include_description: bool, expected_rows: list[str]) -> None:
         """Test the render_template function with the label_printer_container_sample template.
 
         Args:
@@ -36,7 +36,9 @@ class TestRenderTemplate:
         ],
         ids=["container_with_sample", "container_with_sample_and_description"],
     )
-    def test_template_label_printer_container_with_artifacts(self, include_description, expected_rows):
+    def test_template_label_printer_container_with_artifacts(
+        self, include_description: bool, expected_rows: list[str]
+    ) -> None:
         """Test the render_template function with the label_printer_container_sample template.
 
         Args:
