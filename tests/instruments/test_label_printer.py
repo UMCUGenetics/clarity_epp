@@ -20,6 +20,15 @@ TWO_CONTAINER_ARTIFACTS = {
 }
 
 
+# Sample fields test data
+SINGLE_SAMPLE_FIELDS = {("sample-1", "Sample 1"): {"dx_fractienummer": "fraction-1"}}
+MIXED_SAMPLE_FIELDS = {
+    ("sample-1", "Sample 1"): {"dx_monsternummer": "1234D567"},
+    ("sample-2", "Sample 2"): {"dx_monsternummer": "D890"},
+}
+SAMPLE_FIELDS_WITHOUT_FRACTION_NUMBER = {("sample-1", "Sample 1"): {"dx_monsternummer": "1234D567"}}
+
+
 class TestGetContainerLabels:
     @pytest.mark.parametrize(
         ("artifact_containers", "with_artifacts", "expected_count", "expected_artifact_names"),
@@ -134,6 +143,42 @@ class TestGetContainerLabels:
         assert label_printer.get_container_labels({}, with_artifacts=True) == []
 
 
+class TestGetLabelsNuncSample:
+    @pytest.mark.parametrize(
+        ("sample_fields", "expected_sample"),
+        [
+            pytest.param(SINGLE_SAMPLE_FIELDS, "fraction-1", id="single-sample"),
+            pytest.param(MIXED_SAMPLE_FIELDS, "34567D890", id="mixed-samples"),
+            pytest.param(None, None, id="sample-mapping-missing"),
+            pytest.param({}, None, id="sample-mapping-empty"),
+            pytest.param(SAMPLE_FIELDS_WITHOUT_FRACTION_NUMBER, None, id="fraction-number-missing"),
+        ],
+    )
+    def test_sample_data_produces_expected_sample_label(
+        self,
+        sample_fields: dict[tuple[str, str], dict[str, str | None]] | None,
+        expected_sample: str | None,
+    ) -> None:
+        artifact_placement_container = {
+            ("container-1", "Tube 1"): {"1:1": ("artifact-1", "Artifact 1")},
+        }
+        artifact_id_sample_fields = {} if sample_fields is None else {"artifact-1": sample_fields}
+
+        labels = label_printer.get_labels_nunc_sample(artifact_placement_container, artifact_id_sample_fields)
+
+        assert labels == [
+            {
+                "sample": expected_sample,
+                "artifact_name": "Artifact 1",
+                "container_name": "Tube 1",
+                "placement": "1:1",
+            }
+        ]
+
+    def test_empty_input_returns_no_labels(self) -> None:
+        assert label_printer.get_labels_nunc_sample({}, {}) == []
+
+
 @pytest.mark.parametrize(
     ("with_artifacts", "expected_template"),
     [
@@ -163,4 +208,17 @@ def test_export_labels_container_selects_correct_template(
 
     render_template.assert_called_once()
     assert render_template.call_args.args[0] == expected_template
+    assert output_file.getvalue() == "rendered labels"
+
+
+def test_export_labels_nunc_uses_template_and_writes_rendered_labels(clarity_mock: MagicMock) -> None:
+    output_file = StringIO()
+    with (
+        patch("clarity_epp.instruments.label_printer.ClarityFactory.get_instance", return_value=clarity_mock),
+        patch("clarity_epp.instruments.label_printer.render_template", return_value="rendered labels") as render_template,
+    ):
+        label_printer.export_labels_nunc("process_id_lorem_ipsum", output_file=output_file)
+
+    render_template.assert_called_once()
+    assert render_template.call_args.args[0] == "instruments/label_printer_nunc_sample.tsv"
     assert output_file.getvalue() == "rendered labels"

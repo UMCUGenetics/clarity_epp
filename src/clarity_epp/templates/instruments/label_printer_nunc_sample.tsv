@@ -1,0 +1,4 @@
+{% set newline = "\r\n" -%}
+{%- for artifact in artifacts -%}
+    {{ artifact.sample }};{{ artifact.artifact_name}};;;;{{ artifact.container_name }};{{ artifact.placement }};;1{{ newline }}
+{%- endfor -%}
