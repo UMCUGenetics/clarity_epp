@@ -50,6 +50,7 @@ def process_data_well_plate(custom_shared_datadir: Path, clarity_mock: MagicMock
         ],
         container_files=[custom_shared_datadir / "container" / "container_well_plate.xml"],
         process_file=custom_shared_datadir / "process" / "process_well_plate_multiple_output_map.xml",
+        sample_files=[custom_shared_datadir / "sample" / "sample_1.xml"],
     )
 
 
@@ -69,6 +70,7 @@ def process_data_tube(custom_shared_datadir: Path, clarity_mock: MagicMock) -> P
         artifact_outputs_files=[custom_shared_datadir / "artifact" / "analyte_tube_1.xml"],
         container_files=[custom_shared_datadir / "container" / "container_tube_1.xml"],
         process_file=custom_shared_datadir / "process" / "process_tube_single_output_map.xml",
+        sample_files=[custom_shared_datadir / "sample" / "sample_1.xml"],
     )
 
 
@@ -97,6 +99,22 @@ def process_data_tubes(custom_shared_datadir: Path, clarity_mock: MagicMock) -> 
             custom_shared_datadir / "container" / "container_tube_2.xml",
         ],
         process_file=custom_shared_datadir / "process" / "process_tubes_multiple_output_map.xml",
+        sample_files=[custom_shared_datadir / "sample" / "sample_1.xml"],
+    )
+
+
+@pytest.fixture
+def process_data_single_artifact_mix_samples(custom_shared_datadir: Path, clarity_mock: MagicMock) -> Process:
+    """Return a process with one output artifact linked to two samples."""
+    return build_process_from_xml(
+        clarity_mock=clarity_mock,
+        artifact_outputs_files=[custom_shared_datadir / "artifact" / "analyte_tube_multiple_samples.xml"],
+        container_files=[custom_shared_datadir / "container" / "container_tube_1.xml"],
+        process_file=custom_shared_datadir / "process" / "process_tube_single_output_map.xml",
+        sample_files=[
+            custom_shared_datadir / "sample" / "sample_1.xml",
+            custom_shared_datadir / "sample" / "sample_2.xml",
+        ],
     )
 
 

@@ -6,4 +6,5 @@
         <container limsid="27-2" uri="" />
         <value>1:1</value>
     </location>
+    <sample limsid="SAMPLE_1" uri="" />
 </art:artifact>

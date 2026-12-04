@@ -1,0 +1,5 @@
+<smp:sample xmlns:smp="http://genologics.com/ri/sample" xmlns:udf="http://genologics.com/ri/userdefined" limsid="SAMPLE_1" uri="">
+    <name>Sample 1</name>
+    <udf:field name="Dx Monsternummer" type="String">1234D567</udf:field>
+    <udf:field name="Dx Fractienummer" type="String">fraction-1</udf:field>
+</smp:sample>

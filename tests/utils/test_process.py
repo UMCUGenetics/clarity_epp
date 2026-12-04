@@ -2,7 +2,7 @@ import pytest
 from s4.clarity.artifact import Artifact
 from s4.clarity.process import Process
 
-from clarity_epp.utils.process import get_artifact_containers_from_process
+from clarity_epp.utils.process import get_artifact_containers_from_process, get_artifact_samples_from_process
 
 
 class TestGetArtifactContainersFromProcess:
@@ -81,3 +81,55 @@ class TestGetArtifactContainersFromProcess:
                 "B:1": ("PLATE_SAMPLE_B", "Plate Sample B"),
             }
         }
+
+
+class TestGetArtifactSamplesFromProcess:
+    def test_all_fields_are_returned_for_single_sample(self, process_data_tube: Process) -> None:
+        artifact = process_data_tube.outputs[0]
+        sample = artifact.samples[0]
+        artifact_samples = get_artifact_samples_from_process(process_data_tube)
+
+        assert artifact_samples == {
+            artifact.limsid: {
+                (sample.limsid, sample.name): {
+                    "dx_monsternummer": sample.get("Dx Monsternummer"),
+                    "dx_fractienummer": sample.get("Dx Fractienummer"),
+                    "name": sample.get("name"),
+                }
+            }
+        }
+
+    def test_monsternummer_is_returned_for_multiple_samples(self, process_data_single_artifact_mix_samples: Process) -> None:
+        artifact = process_data_single_artifact_mix_samples.outputs[0]
+        first_sample, second_sample = artifact.samples
+        artifact_samples = get_artifact_samples_from_process(
+            process_data_single_artifact_mix_samples, fields=["Dx Monsternummer"]
+        )
+
+        samples = artifact_samples[artifact.limsid]
+        assert (first_sample.limsid, first_sample.name) in samples
+        assert (second_sample.limsid, second_sample.name) in samples
+        assert set(samples[(first_sample.limsid, first_sample.name)]) == {"dx_monsternummer"}
+        assert set(samples[(second_sample.limsid, second_sample.name)]) == {"dx_monsternummer"}
+        assert samples[(first_sample.limsid, first_sample.name)]["dx_monsternummer"] == first_sample.get("Dx Monsternummer")
+        assert samples[(second_sample.limsid, second_sample.name)]["dx_monsternummer"] == second_sample.get("Dx Monsternummer")
+
+    @pytest.mark.parametrize(
+        ("fields", "expected_fields"),
+        [
+            pytest.param(["Missing Field"], {"missing_field": None}, id="missing-field"),
+            pytest.param([], {}, id="empty-fields"),
+        ],
+    )
+    def test_requested_fields_are_mapped(
+        self,
+        process_data_tube: Process,
+        fields: list[str],
+        expected_fields: dict[str, str | None],
+    ) -> None:
+        artifact = process_data_tube.outputs[0]
+        sample = artifact.samples[0]
+
+        artifact_samples = get_artifact_samples_from_process(process_data_tube, fields=fields)
+
+        assert artifact_samples == {artifact.limsid: {(sample.limsid, sample.name): expected_fields}}
