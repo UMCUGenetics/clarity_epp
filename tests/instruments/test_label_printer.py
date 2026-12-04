@@ -1,137 +1,137 @@
-import random
-from copy import deepcopy
 from io import StringIO
 from unittest.mock import MagicMock, patch
 
 import pytest
 from pytest_unordered import unordered
-from s4.clarity.artifact import Artifact
 
 from clarity_epp.instruments import label_printer
 
-
-def make_artifact_mock(name: str, container_name: str, container_id: str | None = None) -> MagicMock:
-    artifact = MagicMock(spec=Artifact)
-    artifact.name = name
-    artifact.container = MagicMock()
-    artifact.container.name = container_name
-    artifact.container.limsid = container_id if container_id else f"{random.randint(0, 999999):06d}"
-    return artifact
+# Artifact and containers test data
+ONE_CONTAINER_TWO_ARTIFACTS = {
+    ("27-1438", "Well Plate 27-1438"): {
+        "A:1": ("PLATE_SAMPLE_1", "Well Plate Sample 1"),
+        "B:1": ("PLATE_SAMPLE_2", "Well Plate Sample 2"),
+    },
+}
+ONE_CONTAINER_ARTIFACT = {("container-1", "Tube 1"): {"1:1": ("artifact-1", "Artifact 1")}}
+TWO_CONTAINER_ARTIFACTS = {
+    ("container-1", "Tube 1"): {"1:1": ("artifact-1", "Artifact 1")},
+    ("container-2", "Tube 2"): {"1:1": ("artifact-2", "Artifact 2")},
+}
 
 
 class TestGetContainerLabels:
-    def test_single_artifact_single_container_succeeds(self) -> None:
-        artifact_name = "Tube Sample 1"
-        artifact_container_name = "Tube 27-1"
-        artifact_sample_tube_1 = make_artifact_mock(artifact_name, artifact_container_name)
-
+    @pytest.mark.parametrize(
+        ("artifact_containers", "with_artifacts", "expected_count", "expected_artifact_names"),
+        [
+            pytest.param(
+                ONE_CONTAINER_ARTIFACT, True, 1, {"Artifact 1"}, id="include_artifacts_single_container_single_artifact"
+            ),
+            pytest.param(ONE_CONTAINER_ARTIFACT, False, 1, None, id="container_only_single_container_single_artifact"),
+            pytest.param(
+                ONE_CONTAINER_TWO_ARTIFACTS,
+                True,
+                2,
+                {"Artifact 1", "Artifact 2"},
+                id="include_artifacts_single_container_two_artifacts",
+            ),
+            pytest.param(
+                ONE_CONTAINER_TWO_ARTIFACTS,
+                False,
+                1,
+                None,
+                id="container_only_single_container_two_artifacts",
+            ),
+            pytest.param(
+                TWO_CONTAINER_ARTIFACTS,
+                True,
+                2,
+                {"Artifact 1", "Artifact 2"},
+                id="include_artifacts_two_containers_single_artifact_each",
+            ),
+            pytest.param(
+                TWO_CONTAINER_ARTIFACTS,
+                False,
+                2,
+                None,
+                id="container_only_two_containers_single_artifact_each",
+            ),
+        ],
+    )
+    def test_artifact_option_controls_number_of_labels(
+        self,
+        artifact_containers: dict[tuple[str, str], dict[str, tuple[str, str]]],
+        with_artifacts: bool,
+        expected_count: int,
+        expected_artifact_names: set[str] | None,
+    ) -> None:
         labels = label_printer.get_container_labels(
-            {"27-1": {"1:1": artifact_sample_tube_1}},
+            artifact_containers,
+            with_artifacts=with_artifacts,
+        )
+
+        assert len(labels) == expected_count
+        assert {label["container_name"] for label in labels} == {"Plate 1"}
+        if expected_artifact_names is not None:
+            assert {label["artifact_name"] for label in labels} == expected_artifact_names
+
+    @pytest.mark.parametrize(
+        ("artifact_containers", "description", "expected_descriptions"),
+        [
+            pytest.param(
+                ONE_CONTAINER_ARTIFACT,
+                "single description",
+                {"Tube 1": "single description"},
+                id="one-description",
+            ),
+            pytest.param(
+                ONE_CONTAINER_TWO_ARTIFACTS,
+                "single description",
+                {"Well Plate 27-1438": "single description"},
+                id="one-description",
+            ),
+            pytest.param(
+                TWO_CONTAINER_ARTIFACTS,
+                "description-1,description-2",
+                {"Tube 1": "description-1", "Tube 2": "description-2"},
+                id="one-description-per-container",
+            ),
+        ],
+    )
+    def test_descriptions_are_applied_to_their_containers(
+        self,
+        artifact_containers: dict[tuple[str, str], dict[str, tuple[str, str]]],
+        description: str,
+        expected_descriptions: dict[str, str],
+    ) -> None:
+        labels = label_printer.get_container_labels(
+            artifact_containers,
             with_artifacts=True,
-        )
-        assert len(labels) == 1
-        assert labels[0]["artifact_name"] == artifact_name
-        assert labels[0]["container_name"] == artifact_container_name
-        assert labels[0]["description"] is None
-
-    def test_multiple_artifacts_single_container_succeeds(self) -> None:
-        artifact_name_1 = "Well Plate Sample 1"
-        artifact_container_name = "Well Plate 27-1"
-        artifact_sample_well_1 = make_artifact_mock(artifact_name_1, artifact_container_name)
-        artifact_name_2 = "Well Plate Sample 2"
-
-        artifact_sample_well_2 = deepcopy(artifact_sample_well_1)
-        artifact_sample_well_2.name = artifact_name_2
-
-        labels = label_printer.get_container_labels(
-            {
-                artifact_sample_well_1.container.limsid: {
-                    "A:1": artifact_sample_well_1,
-                    "B:1": artifact_sample_well_2,
-                }
-            },
-            with_artifacts=True,
+            description=description,
         )
 
-        assert labels == unordered(
-            [
-                {"artifact_name": artifact_name_1, "container_name": artifact_container_name, "description": None},
-                {"artifact_name": artifact_name_2, "container_name": artifact_container_name, "description": None},
-            ]
-        )
+        actual_descriptions = [(label["container_name"], label["description"]) for label in labels]
+        assert actual_descriptions == unordered(list(expected_descriptions.items()))
 
-    def test_multiple_artifacts_single_container_no_artifacts_succeeds(self) -> None:
-        artifact_name_1 = "Well Plate Sample 1"
-        artifact_container_name = "Well Plate 27-1"
-        artifact_sample_well_1 = make_artifact_mock(artifact_name_1, artifact_container_name)
-        artifact_name_2 = "Well Plate Sample 2"
+    def test_too_few_comma_separated_descriptions_raise_index_error(self) -> None:
+        container_1 = ("27-1", "Tube 27-1")
+        container_2 = ("27-2", "Tube 27-2")
+        container_3 = ("27-3", "Tube 27-3")
+        artifact = ("TUBE_SAMPLE_1", "Tube Sample 1")
 
-        artifact_sample_well_2 = deepcopy(artifact_sample_well_1)
-        artifact_sample_well_2.name = artifact_name_2
+        with pytest.raises(IndexError):
+            label_printer.get_container_labels(
+                {
+                    container_1: {"1:1": artifact},
+                    container_2: {"1:1": artifact},
+                    container_3: {"1:1": artifact},
+                },
+                with_artifacts=True,
+                description="description-1,description-2",
+            )
 
-        labels = label_printer.get_container_labels(
-            {
-                artifact_sample_well_1.container.limsid: {
-                    "A:1": artifact_sample_well_1,
-                    "B:1": artifact_sample_well_2,
-                }
-            },
-            with_artifacts=False,
-        )
-
-        assert len(labels) == 1
-        assert labels[0]["container_name"] == artifact_container_name
-        assert not labels[0]["description"]
-
-    def test_multiple_artifacts_multiple_container_succeeds(self) -> None:
-        artifact_name_1 = "Tube Sample 1"
-        artifact_container_1 = "Tube 27-1"
-        artifact_sample_tube_1 = make_artifact_mock(artifact_name_1, artifact_container_1)
-        artifact_name_2 = "Tube Sample 2"
-        artifact_container_2 = "Tube 27-2"
-        artifact_sample_tube_2 = make_artifact_mock(artifact_name_2, artifact_container_2)
-
-        labels = label_printer.get_container_labels(
-            {
-                artifact_sample_tube_1.container.limsid: {"1:1": artifact_sample_tube_1},
-                artifact_sample_tube_2.container.limsid: {"1:1": artifact_sample_tube_2},
-            },
-            with_artifacts=True,
-        )
-
-        assert labels == unordered(
-            [
-                {"artifact_name": artifact_name_1, "container_name": artifact_container_1, "description": None},
-                {"artifact_name": artifact_name_2, "container_name": artifact_container_2, "description": None},
-            ]
-        )
-
-    def test_description_as_string_succeeds(self) -> None:
-        artifact_containers = {"27-1": {"1:1": make_artifact_mock("Tube Sample 1", "Tube 27-1")}}
-        description = "description_lorem_ipsum"
-
-        labels = label_printer.get_container_labels(artifact_containers, with_artifacts=True, description=description)
-
-        assert len(labels) == 1
-        assert labels[0]["description"] == description
-
-    def test_multi_value_description_succeeds(self) -> None:
-        artifact_container_1 = make_artifact_mock("Tube Sample 1", "Tube 27-1")
-        artifact_container_2 = make_artifact_mock("Tube Sample 2", "Tube 27-2")
-        description_1 = "description_lorem_ipsum_1"
-        description_2 = "description_lorem_ipsum_2"
-
-        labels = label_printer.get_container_labels(
-            artifact_containers={
-                artifact_container_1.container.limsid: {"1:1": artifact_container_1},
-                artifact_container_2.container.limsid: {"1:1": artifact_container_2},
-            },
-            with_artifacts=True,
-            description=",".join([description_1, description_2]),
-        )
-
-        assert len(labels) == 2
-        assert [label["description"] for label in labels] == unordered([description_1, description_2])
+    def test_empty_input_returns_no_labels(self) -> None:
+        assert label_printer.get_container_labels({}, with_artifacts=True) == []
 
 
 @pytest.mark.parametrize(
@@ -147,15 +147,20 @@ def test_export_labels_container_selects_correct_template(
     with_artifacts: bool,
     expected_template: str,
 ) -> None:
+    output_file = StringIO()
     with (
         patch("clarity_epp.instruments.label_printer.ClarityFactory.get_instance", return_value=clarity_mock),
-        patch("clarity_epp.instruments.label_printer.render_template", return_value="") as render_template,
+        patch(
+            "clarity_epp.instruments.label_printer.render_template",
+            return_value="rendered labels",
+        ) as render_template,
     ):
         label_printer.export_labels_container(
             process_id="process_id_lorem_ipsum",
             with_artifacts=with_artifacts,
-            output_file=StringIO(),
+            output_file=output_file,
         )
 
     render_template.assert_called_once()
     assert render_template.call_args.args[0] == expected_template
+    assert output_file.getvalue() == "rendered labels"

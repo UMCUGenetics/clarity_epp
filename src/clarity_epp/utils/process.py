@@ -25,29 +25,33 @@ def get_well_plate_from_process(process: Process) -> dict[str, Artifact]:
 
 
 def get_artifact_containers_from_process(
-    process: Process, format_placement_to_position: bool = False
-) -> dict[str, dict[str, Artifact]]:
+    process: Process, format_placement_to_position: bool = False, artifact_labels_only: bool = False
+) -> dict[tuple[str, str], dict[str, Artifact | tuple[str, str]]]:
     """Get containers from artifacts in a given process.
 
     Args:
         process: Clarity process object.
         format_placement_to_position: Format placement to well  well position "A1" (True) or keep original placement format
         "A:1" (False).
+        artifact_labels_only: Return artifact ID and name tuples instead of Artifact objects.
 
     Returns:
-        Dictionary with container IDs as keys and dictionaries of container positions and Artifact objects as values.
+        Dictionary keyed by container ID and name, with placements mapped to Artifacts or (artifact ID, artifact name) tuples.
     """
     artifact_containers = {}
     for artifact in process.outputs:
         container_id = artifact.container.limsid
-        if container_id not in artifact_containers:
-            artifact_containers[container_id] = {}
+        container_name = artifact.container.name
+        if (container_id, container_name) not in artifact_containers:
+            artifact_containers[(container_id, container_name)] = {}
 
         if format_placement_to_position:
             placement = "".join(artifact.location_value.split(":"))
         else:
             placement = artifact.location_value
-
-        artifact_containers[container_id][placement] = artifact
+        if artifact_labels_only:
+            artifact_containers[(container_id, container_name)][placement] = (artifact.limsid, artifact.name)
+        else:
+            artifact_containers[(container_id, container_name)][placement] = artifact
 
     return artifact_containers

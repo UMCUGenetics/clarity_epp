@@ -3,7 +3,6 @@
 from typing import Annotated
 
 import typer
-from s4.clarity.artifact import Artifact
 
 from clarity_epp.core.templates import render_template
 from clarity_epp.services.clarity import ClarityFactory
@@ -13,7 +12,7 @@ cli = typer.Typer(no_args_is_help=True)
 
 
 def get_container_labels(
-    artifact_containers: dict[str, dict[str, Artifact]],
+    artifact_containers: dict[str, dict[str, tuple[str, str]]],
     with_artifacts: bool,
     description: str | None = None,
 ) -> list[dict[str, str]]:
@@ -21,7 +20,7 @@ def get_container_labels(
 
     Args:
         artifact_containers:
-            Dictionary with container IDs as keys and dictionaries of container positions and Artifact objects as values.
+            Dictionary with container IDs as keys and dictionaries of container positions and Artifact labels as values.
         with_artifacts: Whether output should include linked artifact labels.
         description: Custom description to include in the output. Defaults to None.
 
@@ -33,15 +32,16 @@ def get_container_labels(
     artifact_container_labels = []
     containers_added = []
     list_artifact_container_ids = list(artifact_containers)
-    for index, container_id in enumerate(sorted(list_artifact_container_ids, reverse=True)):
-        for artifact in artifact_containers[container_id].values():
+
+    for index, (container_id, container_name) in enumerate(sorted(list_artifact_container_ids, reverse=True)):
+        for artifact_labels in artifact_containers[(container_id, container_name)].values():
             if not with_artifacts and container_id in containers_added:
                 continue
             containers_added.append(container_id)
             artifact_container_labels.append(
                 {
-                    "artifact_name": artifact.name,
-                    "container_name": artifact.container.name,
+                    "artifact_name": artifact_labels[1],
+                    "container_name": container_name,
                     "description": (descriptions[index] if descriptions else description),
                 }
             )
@@ -54,7 +54,7 @@ def export_labels_container(
     with_artifacts: bool = False,
     description: str | None = None,
     output_file: Annotated[typer.FileTextWrite, typer.Argument()] = "/dev/stdout",
-):
+) -> None:
     """Export container labels using predefined templates.
 
     Args:
@@ -66,7 +66,11 @@ def export_labels_container(
     clarity = ClarityFactory.get_instance()
     process = clarity.processes.from_limsid(process_id)
 
-    artifact_placement_container = get_artifact_containers_from_process(process, format_placement_to_position=True)
+    artifact_placement_container = get_artifact_containers_from_process(
+        process,
+        format_placement_to_position=True,
+        artifact_labels_only=True,
+    )
     artifact_container_labels = get_container_labels(artifact_placement_container, with_artifacts, description)
 
     if with_artifacts:
