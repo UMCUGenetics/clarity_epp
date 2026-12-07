@@ -1,9 +1,12 @@
 """Plate  placement functions."""
+from time import sleep
+
 from genologics.entities import Container, Containertype, Process
 
 
 def copy_layout(lims, process_id):
     """Copy placement layout from previous steps."""
+    sleep(2)  # Prevent finishing autoamtion too early and skipping to add labels view with no conatiner and sample placements
     process = Process(lims, id=process_id)
     used_placements = []
 
