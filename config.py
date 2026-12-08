@@ -200,6 +200,7 @@ fragment_length = {
     'Genp.analy_IL_versieVP_LP0002_srWGS': 600,
     'SingleGeneAnaly_IL_versieVP_LP0002_srWGS': 600,
     'DxExtern_versieVP_LP0002_srWGS': 600,
+    'SingleGeneAnaly_IL_versieVP_LP0002_srWGS_Gericht': 600,
     'default': '',
 }
 
